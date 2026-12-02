@@ -26,3 +26,16 @@ jobs:
       container_enabled: false
       custom_enabled: true
       custom_script: .prodkit/workflows/ci-custom.sh
+
+  # Compatibility context for the active organization ruleset; preserve the reusable gate.
+  test-compat:
+    name: test
+    if: ${{ always() }}
+    needs: [ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require reusable gate success
+        env:
+          RESULT: ${{ needs.ci.result }}
+        run: test "$RESULT" = success

@@ -28,3 +28,16 @@ jobs:
       container_enabled: false
       custom_enabled: true
       custom_script: .prodkit/workflows/security-custom.sh
+
+  # Compatibility context for the active organization ruleset; preserve the reusable gate.
+  security-compat:
+    name: security
+    if: ${{ always() }}
+    needs: [security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require reusable gate success
+        env:
+          RESULT: ${{ needs.security.result }}
+        run: test "$RESULT" = success

@@ -68,9 +68,10 @@ def require(text: str, fragments: tuple[str, ...], *, name: str) -> None:
 
 # Reusable action pins must agree with the audited 40-hex SHA across every job.
 MANAGED_ACTION_PINS = {
-    "github/codeql-action/init": ("24c54180a607b1449ed407dd24f251e4e9147c8d", "4.38.3"),
-    "github/codeql-action/analyze": ("24c54180a607b1449ed407dd24f251e4e9147c8d", "4.38.3"),
-    "astral-sh/setup-uv": ("07a047e608db84b3d8c06cd9a7c7dcc9c355c18e", "10.3.2"),
+    "actions/setup-node": ("949feb2413d6458794dcd2491c4babbbce0c15c1", "7.1.0"),
+    "github/codeql-action/init": ("1bd86f2fdb4b86187fa4059f16f31a3202acc9ea", "4.39.4"),
+    "github/codeql-action/analyze": ("1bd86f2fdb4b86187fa4059f16f31a3202acc9ea", "4.39.4"),
+    "astral-sh/setup-uv": ("1db35dd8eee11c5894872e0b383ae6c406cf738d", "10.4.0"),
     "actions/download-artifact": ("9000827ccba6bdab643e8b6fd33ac0654aef8333", "8.0.2"),
     "actions/upload-artifact": ("cf430e030ddbb5b0abf93d22962f4752f3646cd9", "7.0.2"),
 }
@@ -80,7 +81,7 @@ def test_managed_action_pins() -> None:
     seen: set[str] = set()
     for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
         for line in path.read_text(encoding="utf-8").splitlines():
-            stripped = line.strip()
+            stripped = line.strip().removeprefix("- ").strip()
             for action, (sha, version) in MANAGED_ACTION_PINS.items():
                 prefix = f"uses: {action}@"
                 if stripped.startswith(prefix):
@@ -339,6 +340,23 @@ def main() -> None:
     if "uses: ./.github/workflows/reusable-security-compact.yml" not in self_security:
         raise SystemExit("control-plane Security must exercise compact reusable Security")
 
+    # Keep the organization compatibility checks tied to real reusable outcomes.
+    for caller, dependency, check_name in (
+        (self_ci, "ci", "test"),
+        (self_security, "security", "security"),
+    ):
+        require(
+            caller,
+            (
+                f"name: {check_name}",
+                "if: ${{ always() }}",
+                f"needs: [{dependency}]",
+                f"RESULT: ${{{{ needs.{dependency}.result }}}}",
+                'run: test "$RESULT" = success',
+            ),
+            name=f"Self caller {check_name} compatibility gate",
+        )
+
     proof = (ROOT / ".github/workflows/reusable-release-proof.yml").read_text()
     require(
         proof,
@@ -349,8 +367,8 @@ def main() -> None:
             "proof path escapes .prodkit/workflows",
             "Assert source remained immutable",
             "trusted-release-proof-${{ inputs.source_sha }}",
-            "astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e",
-            "actions/setup-node@820762786026740c76f36085b0efc47a31fe5020",
+            "astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+            "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
             "corepack prepare",
         ),
         name="Reusable Release Proof",
@@ -395,8 +413,8 @@ def main() -> None:
         codeql,
         (
             "CodeQL (${{ matrix.language }})",
-            "github/codeql-action/init@24c54180a607b1449ed407dd24f251e4e9147c8d",
-            "github/codeql-action/analyze@24c54180a607b1449ed407dd24f251e4e9147c8d",
+            "github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea",
+            "github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea",
             "CodeQL Required",
             "check_script:",
         ),
