@@ -399,7 +399,7 @@ jobs:
           print(f'imported {len(files)} proof-certified release payload file(s)')
           PY
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: inputs.python_enabled && !inputs.reuse_proof_payload
         with:
           version: ${{ inputs.uv_version }}
